@@ -1,0 +1,1777 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fed H.4.1 Balance Sheet Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131926;
+      --surface-2: #1a2233;
+      --border: #243047;
+      --text: #e6ecf5;
+      --muted: #8ea0bd;
+      --accent: #4f9cf9;
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --purple: #a78bfa;
+      --cyan: #22d3ee;
+      --pink: #f472b6;
+      --orange: #fb923c;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #121c30 0%, var(--bg) 50%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .segmented button:hover {
+      color: var(--text);
+    }
+
+    .segmented button.active {
+      background: var(--accent);
+      color: #08111f;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      background: #1f2a40;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #08111f;
+    }
+
+    .btn-primary:hover {
+      background: #67adff;
+      border-color: #67adff;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--muted);
+    }
+
+    .dot.ok { background: var(--green); }
+    .dot.warn { background: var(--amber); }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 52px 24px;
+      text-align: center;
+      margin-bottom: 24px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: #17233a;
+    }
+
+    .dropzone h2 {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+    }
+
+    .dropzone p {
+      margin: 0 auto 18px;
+      max-width: 560px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .dropzone code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    .hidden { display: none !important; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-delta {
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .kpi-delta.up { color: var(--green); }
+    .kpi-delta.down { color: var(--red); }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 980px) {
+      .chart-grid.two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 650;
+    }
+
+    .card-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 340px;
+      width: 100%;
+    }
+
+    .chart-wrap.tall {
+      height: 380px;
+    }
+
+    select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 360px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      text-align: right;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th:first-child, tbody td:first-child {
+      text-align: left;
+    }
+
+    tbody td {
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(36, 48, 71, 0.55);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: rgba(79, 156, 249, 0.06);
+    }
+
+    .kpi-card {
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      position: relative;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      background: var(--surface-2);
+    }
+
+    .kpi-hint {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 15, 23, 0.45);
+    }
+
+    .kpi-card:hover .kpi-hint {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .inline-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Slide-out explainer drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 13, 0.62);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 40;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(460px, 94vw);
+      background: #101622;
+      border-left: 1px solid var(--border);
+      box-shadow: -16px 0 40px rgba(0, 0, 0, 0.45);
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px 22px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .drawer-header p {
+      margin: 4px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .drawer-close {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .drawer-close:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .drawer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(19, 25, 38, 0.55);
+    }
+
+    .drawer-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+
+    .drawer-pill:hover {
+      color: var(--text);
+      border-color: #3a4c6e;
+    }
+
+    .drawer-pill.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(79, 156, 249, 0.14);
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .drawer-body {
+      padding: 20px 22px 28px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drawer-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    .badge.asset {
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.1);
+    }
+
+    .badge.liability {
+      color: #fdba74;
+      border-color: rgba(251, 146, 60, 0.35);
+      background: rgba(251, 146, 60, 0.1);
+    }
+
+    .drawer-stat {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .drawer-stat-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .drawer-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .drawer-section h3 {
+      margin: 0 0 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .drawer-section p {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .direction-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .direction-box {
+      padding: 11px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(11, 15, 23, 0.45);
+      font-size: 0.85rem;
+      line-height: 1.48;
+    }
+
+    .direction-box strong {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .direction-box.up strong { color: var(--green); }
+    .direction-box.down strong { color: var(--red); }
+
+    /* MBS Runoff Tracker */
+    .mbs-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .mbs-stat {
+      background: rgba(11, 15, 23, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .mbs-stat .label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .mbs-stat .val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mbs-stat .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mbs-stat .sub.down { color: var(--red); font-weight: 600; }
+    .mbs-stat .sub.up { color: var(--green); font-weight: 600; }
+
+    .mbs-charts {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 980px) {
+      .mbs-charts {
+        grid-template-columns: 1.15fr 1fr;
+      }
+    }
+
+    .subchart-title {
+      margin: 0 0 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>Fed H.4.1 Balance Sheet</h1>
+        <p>Interactive Federal Reserve weekly balance sheet explorer (Chart.js)</p>
+      </div>
+      <div class="controls">
+        <div class="segmented" id="rangeSelector" aria-label="Time range">
+          <button data-range="13">13W</button>
+          <button data-range="26">26W</button>
+          <button data-range="52">1Y</button>
+          <button data-range="104">2Y</button>
+          <button data-range="260">5Y</button>
+          <button data-range="520">10Y</button>
+          <button data-range="all" class="active">All</button>
+        </div>
+        <div class="segmented" id="unitSelector" aria-label="Display unit">
+          <button data-unit="T" class="active">$T</button>
+          <button data-unit="B">$B</button>
+          <button data-unit="M">$M</button>
+        </div>
+        <button class="btn" id="openGuideBtn" type="button">Series Guide</button>
+        <label class="btn btn-primary" for="csvInput">Load CSV</label>
+        <input type="file" id="csvInput" accept=".csv,text/csv" class="hidden" />
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <div class="status-badge">
+        <span class="dot warn" id="statusDot"></span>
+        <span id="statusText">No data loaded yet. Drop a CSV below or click “Load CSV”.</span>
+      </div>
+      <span id="dateRangeText"></span>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <h2>Drop your H.4.1 CSV file here</h2>
+      <p>
+        Supports <code>h41_balance_sheet.csv</code> (generated by <code>newfrbcsv.py</code>)
+        and the legacy <code>FRB_H41.csv</code> already in this folder.
+        <br />
+        Tip: run <code>python3 -m http.server</code> in this folder and reload to auto-load the CSV.
+      </p>
+      <label class="btn btn-primary" for="csvInput">Choose CSV file</label>
+    </div>
+
+    <main id="dashboard" class="hidden">
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Total Assets &amp; Major Components</h2>
+            <p class="card-subtitle">Click any legend item to toggle a series on or off</p>
+          </div>
+        </div>
+        <div class="chart-wrap tall">
+          <canvas id="overviewChart"></canvas>
+        </div>
+      </section>
+
+      <div class="chart-grid two-col">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Securities Held Outright</h2>
+              <p class="card-subtitle">Stacked composition of Fed asset holdings</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="compositionChart"></canvas>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Major Liabilities &amp; Liquidity</h2>
+              <p class="card-subtitle">Currency, Reserve Balances, TGA, and Reverse Repo</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="liabilitiesChart"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" id="mbsTrackerCard">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">MBS Runoff Tracker</h2>
+            <p class="card-subtitle">Peak-to-date agency MBS roll-off and monthly net principal change (WSHOMCB)</p>
+          </div>
+          <button class="btn" id="explainMbsBtn" type="button">? Explain MBS</button>
+        </div>
+        <div class="mbs-stats" id="mbsStats"></div>
+        <div class="mbs-charts">
+          <div>
+            <h3 class="subchart-title">MBS Balance vs. Peak</h3>
+            <div class="chart-wrap">
+              <canvas id="mbsLevelChart"></canvas>
+            </div>
+          </div>
+          <div>
+            <h3 class="subchart-title">Monthly Net Change ($B, month-end to month-end)</h3>
+            <div class="chart-wrap">
+              <canvas id="mbsMonthlyChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Week-over-Week Change</h2>
+            <p class="card-subtitle">Weekly net flow (current Wednesday minus prior Wednesday)</p>
+          </div>
+          <div class="inline-controls">
+            <select id="wowSeriesSelect" aria-label="Series for week-over-week change"></select>
+            <button class="btn" id="explainWowBtn" type="button" title="Explain selected series">? Explain</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="wowChart"></canvas>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Recent Observations</h2>
+            <p class="card-subtitle">Most recent 20 weeks in selected unit</p>
+          </div>
+          <button class="btn" id="toggleTableBtn">Hide table</button>
+        </div>
+        <div class="table-wrap" id="tableWrap">
+          <table>
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="guideDrawer" aria-hidden="true" aria-labelledby="drawerTitle">
+    <div class="drawer-header">
+      <div>
+        <h2 id="drawerTitle">Series Guide</h2>
+        <p id="drawerSubtitle">Plain-English reference for H.4.1 balance sheet line items</p>
+      </div>
+      <button class="drawer-close" id="closeGuideBtn" type="button" aria-label="Close drawer">&times;</button>
+    </div>
+    <nav class="drawer-nav" id="drawerNav" aria-label="Select balance sheet series"></nav>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <script>
+    const SERIES_COLORS = {
+      "Total Assets": "#4f9cf9",
+      "Securities Held Outright": "#22d3ee",
+      "U.S. Treasury Securities": "#34d399",
+      "Federal Agency Debt Securities": "#fbbf24",
+      "Mortgage-Backed Securities (MBS)": "#a78bfa",
+      "Currency in Circulation": "#f472b6",
+      "U.S. Treasury General Account (TGA)": "#fb923c",
+      "Reverse Repurchase Agreements": "#f87171",
+      "Reserve Balances with F.R. Banks": "#38bdf8",
+    };
+
+    const KPI_ORDER = [
+      "Total Assets",
+      "U.S. Treasury Securities",
+      "Mortgage-Backed Securities (MBS)",
+      "Reserve Balances with F.R. Banks",
+      "U.S. Treasury General Account (TGA)",
+      "Reverse Repurchase Agreements",
+    ];
+
+    // Map legacy FRB_H41.csv column codes to the same friendly names
+    const FRB_CODE_MAP = {
+      "RESPPMA_N.WW": "Total Assets",
+      "RESPPALG_N.WW": "Securities Held Outright",
+      "RESPPALGUO_N.WW": "U.S. Treasury Securities",
+      "RESPPALGAO_N.WW": "Federal Agency Debt Securities",
+      "RESPPALGASMO_N.WW": "Mortgage-Backed Securities (MBS)",
+      "RESPPLLN_N.WW": "Currency in Circulation",
+      "RESPPLLDT_N.WW": "U.S. Treasury General Account (TGA)",
+      "RESPPLLR_N.WW": "Reverse Repurchase Agreements",
+      "RESPPLLDD_N.WW": "Reserve Balances with F.R. Banks",
+    };
+
+    const UNIT_META = {
+      T: { divisor: 1e6, suffix: "T", decimals: 2, label: "Trillions USD" },
+      B: { divisor: 1e3, suffix: "B", decimals: 1, label: "Billions USD" },
+      M: { divisor: 1, suffix: "M", decimals: 0, label: "Millions USD" },
+    };
+
+    const state = {
+      sourceName: "",
+      dates: [],
+      series: {}, // { [seriesName]: (number|null)[] }
+      range: "all",
+      unit: "T",
+      wowSeries: "Total Assets",
+    };
+
+    const charts = {};
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          result.push(current);
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current);
+      return result;
+    }
+
+    function toNum(raw) {
+      if (raw === undefined || raw === null) return null;
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed === "." || trimmed === "ND" || trimmed === "NaN") return null;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseH41CSV(text) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) throw new Error("CSV appears empty.");
+
+      const firstRow = parseCSVLine(lines[0]).map((c) => c.trim());
+      const isLegacyFRB = firstRow[0].toLowerCase() === "series description";
+
+      let header, dataStartIdx, nameMap = null;
+      if (isLegacyFRB) {
+        if (lines.length < 7) throw new Error("Legacy FRB CSV missing data rows.");
+        header = parseCSVLine(lines[5]).map((c) => c.trim());
+        dataStartIdx = 6;
+        nameMap = FRB_CODE_MAP;
+      } else {
+        header = firstRow;
+        dataStartIdx = 1;
+      }
+
+      const activeCols = [];
+      for (let c = 1; c < header.length; c++) {
+        const colKey = header[c];
+        if (nameMap) {
+          if (nameMap[colKey]) activeCols.push({ idx: c, name: nameMap[colKey] });
+        } else if (colKey) {
+          activeCols.push({ idx: c, name: colKey });
+        }
+      }
+
+      if (!activeCols.length) {
+        throw new Error("Could not find recognized balance sheet columns in CSV.");
+      }
+
+      const dates = [];
+      const series = {};
+      for (const col of activeCols) series[col.name] = [];
+
+      for (let r = dataStartIdx; r < lines.length; r++) {
+        const row = parseCSVLine(lines[r]);
+        const date = (row[0] || "").trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+        dates.push(date);
+        for (const col of activeCols) {
+          series[col.name].push(toNum(row[col.idx]));
+        }
+      }
+
+      if (!dates.length) throw new Error("No valid YYYY-MM-DD rows found in CSV.");
+
+      // Ensure chronological order
+      const order = dates.map((d, i) => ({ d, i })).sort((a, b) => a.d.localeCompare(b.d));
+      const sortedDates = order.map((o) => o.d);
+      const sortedSeries = {};
+      for (const name of Object.keys(series)) {
+        sortedSeries[name] = order.map((o) => series[name][o.i]);
+      }
+
+      return { dates: sortedDates, series: sortedSeries, isLegacyFRB };
+    }
+
+    function formatValue(millions, unit = state.unit, signed = false) {
+      if (millions === null || millions === undefined || !Number.isFinite(millions)) return "—";
+      const meta = UNIT_META[unit];
+      const scaled = millions / meta.divisor;
+      const sign = signed ? (scaled > 0 ? "+" : scaled < 0 ? "−" : "") : (scaled < 0 ? "−" : "");
+      return `${sign}$${Math.abs(scaled).toLocaleString("en-US", {
+        minimumFractionDigits: meta.decimals,
+        maximumFractionDigits: meta.decimals,
+      })}${meta.suffix}`;
+    }
+
+    function getSlicedIndices() {
+      const n = state.dates.length;
+      if (state.range === "all") return { start: 0, end: n };
+      const count = Number(state.range);
+      return { start: Math.max(0, n - count), end: n };
+    }
+
+    function getColor(name, idx = 0) {
+      if (SERIES_COLORS[name]) return SERIES_COLORS[name];
+      const fallback = ["#4f9cf9", "#34d399", "#a78bfa", "#fbbf24", "#f472b6", "#22d3ee"];
+      return fallback[idx % fallback.length];
+    }
+
+    function hexToRgba(hex, alpha) {
+      const h = hex.replace("#", "");
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function baseChartOptions({ stacked = false, isBar = false } = {}) {
+      const meta = UNIT_META[state.unit];
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "top",
+            labels: {
+              color: "#c7d3e6",
+              boxWidth: 10,
+              boxHeight: 10,
+              usePointStyle: true,
+              font: { size: 12 },
+            },
+          },
+          tooltip: {
+            backgroundColor: "#0e1524",
+            borderColor: "#2a3854",
+            borderWidth: 1,
+            titleColor: "#e6ecf5",
+            bodyColor: "#c7d3e6",
+            padding: 10,
+            callbacks: {
+              label(ctx) {
+                const v = ctx.parsed.y;
+                if (v === null || v === undefined || !Number.isFinite(v)) return `${ctx.dataset.label}: —`;
+                const sign = isBar ? (v > 0 ? "+" : v < 0 ? "−" : "") : (v < 0 ? "−" : "");
+                const formatted = `${sign}$${Math.abs(v).toLocaleString("en-US", {
+                  minimumFractionDigits: meta.decimals,
+                  maximumFractionDigits: meta.decimals,
+                })}${meta.suffix}`;
+                return `${ctx.dataset.label}: ${formatted}`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            grid: { color: "rgba(142, 160, 189, 0.08)" },
+            ticks: { color: "#8ea0bd", maxTicksLimit: 10, font: { size: 11 } },
+          },
+          y: {
+            stacked,
+            grid: { color: "rgba(142, 160, 189, 0.12)" },
+            ticks: {
+              color: "#8ea0bd",
+              font: { size: 11 },
+              callback(value) {
+                return `$${Number(value).toLocaleString("en-US", {
+                  maximumFractionDigits: meta.decimals,
+                })}${meta.suffix}`;
+              },
+            },
+          },
+        },
+      };
+    }
+
+    function destroyChart(key) {
+      if (charts[key]) {
+        charts[key].destroy();
+        delete charts[key];
+      }
+    }
+
+    function renderKPIs() {
+      const grid = document.getElementById("kpiGrid");
+      grid.innerHTML = "";
+      const names = KPI_ORDER.filter((n) => state.series[n]);
+      const displayNames = names.length ? names : Object.keys(state.series).slice(0, 6);
+
+      for (const name of displayNames) {
+        const arr = state.series[name];
+        const latest = arr[arr.length - 1];
+        const prev = arr.length > 1 ? arr[arr.length - 2] : null;
+        const delta = latest !== null && prev !== null ? latest - prev : null;
+
+        const card = document.createElement("div");
+        card.className = "kpi-card";
+        card.style.borderTop = `3px solid ${getColor(name)}`;
+
+        const deltaClass = delta === null ? "" : delta > 0 ? "up" : delta < 0 ? "down" : "";
+        const deltaText = delta === null ? "WoW: —" : `WoW: ${formatValue(delta, state.unit, true)}`;
+
+        card.innerHTML = `
+          <span class="kpi-hint" title="Explain ${name}">?</span>
+          <div class="kpi-label">${name}</div>
+          <div class="kpi-value">${formatValue(latest, state.unit)}</div>
+          <div class="kpi-delta ${deltaClass}">${deltaText}</div>
+        `;
+        card.addEventListener("click", () => openGuideDrawer(name));
+        grid.appendChild(card);
+      }
+    }
+
+    function renderOverviewChart(labels, start, end) {
+      destroyChart("overview");
+      const divisor = UNIT_META[state.unit].divisor;
+      const wanted = [
+        "Total Assets",
+        "Securities Held Outright",
+        "U.S. Treasury Securities",
+        "Mortgage-Backed Securities (MBS)",
+        "Reserve Balances with F.R. Banks",
+      ];
+      const names = wanted.filter((n) => state.series[n]);
+      const keys = names.length ? names : Object.keys(state.series).slice(0, 5);
+
+      const datasets = keys.map((name, i) => {
+        const color = getColor(name, i);
+        return {
+          label: name,
+          data: state.series[name].slice(start, end).map((v) => (v === null ? null : v / divisor)),
+          borderColor: color,
+          backgroundColor: hexToRgba(color, 0.12),
+          borderWidth: name === "Total Assets" ? 2.5 : 1.8,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.15,
+          fill: false,
+        };
+      });
+
+      charts.overview = new Chart(document.getElementById("overviewChart"), {
+        type: "line",
+        data: { labels, datasets },
+        options: baseChartOptions(),
+      });
+    }
+
+    function renderCompositionChart(labels, start, end) {
+      destroyChart("composition");
+      const divisor = UNIT_META[state.unit].divisor;
+      const compNames = [
+        "U.S. Treasury Securities",
+        "Mortgage-Backed Securities (MBS)",
+        "Federal Agency Debt Securities",
+      ].filter((n) => state.series[n]);
+
+      const datasets = compNames.map((name, i) => {
+        const color = getColor(name, i);
+        return {
+          label: name,
+          data: state.series[name].slice(start, end).map((v) => (v === null ? null : v / divisor)),
+          borderColor: color,
+          backgroundColor: hexToRgba(color, 0.35),
+          borderWidth: 1.5,
+          pointRadius: 0,
+          pointHoverRadius: 3,
+          tension: 0.15,
+          fill: true,
+        };
+      });
+
+      charts.composition = new Chart(document.getElementById("compositionChart"), {
+        type: "line",
+        data: { labels, datasets },
+        options: baseChartOptions({ stacked: true }),
+      });
+    }
+
+    function renderLiabilitiesChart(labels, start, end) {
+      destroyChart("liabilities");
+      const divisor = UNIT_META[state.unit].divisor;
+      const liabNames = [
+        "Reserve Balances with F.R. Banks",
+        "Currency in Circulation",
+        "U.S. Treasury General Account (TGA)",
+        "Reverse Repurchase Agreements",
+      ].filter((n) => state.series[n]);
+
+      const datasets = liabNames.map((name, i) => {
+        const color = getColor(name, i);
+        return {
+          label: name,
+          data: state.series[name].slice(start, end).map((v) => (v === null ? null : v / divisor)),
+          borderColor: color,
+          backgroundColor: hexToRgba(color, 0.12),
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.15,
+          fill: false,
+        };
+      });
+
+      charts.liabilities = new Chart(document.getElementById("liabilitiesChart"), {
+        type: "line",
+        data: { labels, datasets },
+        options: baseChartOptions(),
+      });
+    }
+
+    function renderWowChart(labels, start, end) {
+      destroyChart("wow");
+      const select = document.getElementById("wowSeriesSelect");
+      const seriesNames = Object.keys(state.series);
+      if (!state.series[state.wowSeries]) state.wowSeries = seriesNames[0];
+
+      if (select.options.length !== seriesNames.length) {
+        select.innerHTML = seriesNames
+          .map((n) => `<option value="${n}">${n}</option>`)
+          .join("");
+      }
+      select.value = state.wowSeries;
+
+      const divisor = UNIT_META[state.unit].divisor;
+      const fullArr = state.series[state.wowSeries];
+      const diffs = [];
+      for (let i = start; i < end; i++) {
+        if (i === 0 || fullArr[i] === null || fullArr[i - 1] === null) {
+          diffs.push(null);
+        } else {
+          diffs.push((fullArr[i] - fullArr[i - 1]) / divisor);
+        }
+      }
+
+      charts.wow = new Chart(document.getElementById("wowChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `${state.wowSeries} (WoW)`,
+              data: diffs,
+              backgroundColor: diffs.map((v) =>
+                v === null ? "transparent" : v >= 0 ? "rgba(52, 211, 153, 0.72)" : "rgba(248, 113, 113, 0.72)"
+              ),
+              borderRadius: 3,
+            },
+          ],
+        },
+        options: baseChartOptions({ isBar: true }),
+      });
+    }
+
+    function renderTable() {
+      const thead = document.getElementById("tableHead");
+      const tbody = document.getElementById("tableBody");
+      const names = Object.keys(state.series);
+
+      thead.innerHTML = `<tr><th>Date</th>${names.map((n) => `<th>${n}</th>`).join("")}</tr>`;
+
+      const start = Math.max(0, state.dates.length - 20);
+      const rows = [];
+      for (let i = state.dates.length - 1; i >= start; i--) {
+        rows.push(
+          `<tr><td>${state.dates[i]}</td>${names
+            .map((n) => `<td>${formatValue(state.series[n][i], state.unit)}</td>`)
+            .join("")}</tr>`
+        );
+      }
+      tbody.innerHTML = rows.join("");
+    }
+
+    function renderMbsRunoffTracker(labels, start, end) {
+      destroyChart("mbsLevel");
+      destroyChart("mbsMonthly");
+
+      const card = document.getElementById("mbsTrackerCard");
+      const mbsName = "Mortgage-Backed Securities (MBS)";
+      const fullArr = state.series[mbsName];
+      if (!fullArr || !fullArr.length) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+
+      // Compute full-dataset peak & current (always relative to loaded history)
+      let peakVal = -Infinity;
+      let peakIdx = -1;
+      let latestVal = null;
+      let latestIdx = -1;
+      for (let i = 0; i < fullArr.length; i++) {
+        const v = fullArr[i];
+        if (v === null) continue;
+        if (v > peakVal) {
+          peakVal = v;
+          peakIdx = i;
+        }
+        latestVal = v;
+        latestIdx = i;
+      }
+
+      const shedMillions = peakIdx >= 0 && latestVal !== null ? latestVal - peakVal : null;
+      const shedPct = shedMillions !== null && peakVal > 0 ? (shedMillions / peakVal) * 100 : null;
+
+      // Aggregate to month-end observations across full history
+      const monthEnds = [];
+      const monthMap = new Map();
+      for (let i = 0; i < state.dates.length; i++) {
+        const v = fullArr[i];
+        if (v === null) continue;
+        const ym = state.dates[i].slice(0, 7);
+        monthMap.set(ym, { ym, date: state.dates[i], val: v, idx: i });
+      }
+      for (const entry of monthMap.values()) monthEnds.push(entry);
+
+      const monthlyChanges = [];
+      for (let i = 1; i < monthEnds.length; i++) {
+        monthlyChanges.push({
+          ym: monthEnds[i].ym,
+          date: monthEnds[i].date,
+          idx: monthEnds[i].idx,
+          changeB: (monthEnds[i].val - monthEnds[i - 1].val) / 1e3,
+          changeM: monthEnds[i].val - monthEnds[i - 1].val,
+        });
+      }
+
+      // Latest full-ish month change (show the last completed/available month)
+      const latestMonth = monthlyChanges.length ? monthlyChanges[monthlyChanges.length - 1] : null;
+
+      // Render headline stats
+      const statsEl = document.getElementById("mbsStats");
+      statsEl.innerHTML = `
+        <div class="mbs-stat">
+          <div class="label">Peak Balance</div>
+          <div class="val">${peakIdx >= 0 ? formatValue(peakVal, "T") : "—"}</div>
+          <div class="sub">${peakIdx >= 0 ? state.dates[peakIdx] : ""}</div>
+        </div>
+        <div class="mbs-stat">
+          <div class="label">Current Balance</div>
+          <div class="val">${latestVal !== null ? formatValue(latestVal, "T") : "—"}</div>
+          <div class="sub">${latestIdx >= 0 ? state.dates[latestIdx] : ""}</div>
+        </div>
+        <div class="mbs-stat">
+          <div class="label">Shed from Peak</div>
+          <div class="val">${shedMillions !== null ? formatValue(shedMillions, "B", true) : "—"}</div>
+          <div class="sub ${shedPct !== null && shedPct < 0 ? "down" : ""}">
+            ${shedPct !== null ? `${shedPct.toFixed(1)}% vs. peak` : ""}
+          </div>
+        </div>
+        <div class="mbs-stat">
+          <div class="label">Latest Monthly Δ</div>
+          <div class="val">${latestMonth ? formatValue(latestMonth.changeM, "B", true) : "—"}</div>
+          <div class="sub ${latestMonth && latestMonth.changeM < 0 ? "down" : latestMonth && latestMonth.changeM > 0 ? "up" : ""}">
+            ${latestMonth ? latestMonth.ym : ""}
+          </div>
+        </div>
+      `;
+
+      // Left chart: MBS level vs. Peak line (respects active range selector)
+      const divisor = UNIT_META[state.unit].divisor;
+      const slicedVals = fullArr.slice(start, end).map((v) => (v === null ? null : v / divisor));
+      const peakLine = slicedVals.map(() => (peakIdx >= 0 ? peakVal / divisor : null));
+
+      const levelOptions = baseChartOptions();
+      const meta = UNIT_META[state.unit];
+      levelOptions.plugins.tooltip.callbacks.afterBody = (items) => {
+        if (!items.length || peakIdx < 0) return "";
+        const i = start + items[0].dataIndex;
+        const raw = fullArr[i];
+        if (raw === null) return "";
+        const diffB = (raw - peakVal) / 1e3;
+        const pct = ((raw - peakVal) / peakVal) * 100;
+        const sign = diffB > 0 ? "+" : diffB < 0 ? "−" : "";
+        return `From peak: ${sign}$${Math.abs(diffB).toFixed(1)}B (${pct.toFixed(1)}%)`;
+      };
+      // Prevent tooltip from duplicating peak label awkwardly when units change
+      levelOptions.plugins.tooltip.callbacks.label = (ctx) => {
+        const v = ctx.parsed.y;
+        if (v === null || v === undefined || !Number.isFinite(v)) return `${ctx.dataset.label}: —`;
+        return `${ctx.dataset.label}: $${v.toLocaleString("en-US", {
+          minimumFractionDigits: meta.decimals,
+          maximumFractionDigits: meta.decimals,
+        })}${meta.suffix}`;
+      };
+
+      charts.mbsLevel = new Chart(document.getElementById("mbsLevelChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "MBS Balance",
+              data: slicedVals,
+              borderColor: "#a78bfa",
+              backgroundColor: "rgba(167, 139, 250, 0.16)",
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.15,
+              fill: true,
+            },
+            {
+              label: `Peak (${peakIdx >= 0 ? state.dates[peakIdx].slice(0, 7) : ""})`,
+              data: peakLine,
+              borderColor: "rgba(248, 113, 113, 0.7)",
+              borderWidth: 1.5,
+              borderDash: [5, 5],
+              pointRadius: 0,
+              fill: false,
+            },
+          ],
+        },
+        options: levelOptions,
+      });
+
+      // Right chart: Monthly Net Change in $B (filtered to active date window)
+      const startDate = state.dates[start];
+      const filteredMonthly = monthlyChanges.filter((m) => m.date >= startDate);
+      const monthlyOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#0e1524",
+            borderColor: "#2a3854",
+            borderWidth: 1,
+            titleColor: "#e6ecf5",
+            bodyColor: "#c7d3e6",
+            padding: 10,
+            callbacks: {
+              label(ctx) {
+                const v = ctx.parsed.y;
+                if (v === null || !Number.isFinite(v)) return "Change: —";
+                const sign = v > 0 ? "+" : v < 0 ? "−" : "";
+                return `Monthly Δ: ${sign}$${Math.abs(v).toFixed(1)}B`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            grid: { color: "rgba(142, 160, 189, 0.08)" },
+            ticks: { color: "#8ea0bd", maxTicksLimit: 10, font: { size: 11 } },
+          },
+          y: {
+            grid: { color: "rgba(142, 160, 189, 0.12)" },
+            ticks: {
+              color: "#8ea0bd",
+              font: { size: 11 },
+              callback(value) {
+                return `${value > 0 ? "+" : value < 0 ? "−" : ""}$${Math.abs(Number(value)).toFixed(0)}B`;
+              },
+            },
+          },
+        },
+      };
+
+      charts.mbsMonthly = new Chart(document.getElementById("mbsMonthlyChart"), {
+        type: "bar",
+        data: {
+          labels: filteredMonthly.map((m) => m.ym),
+          datasets: [
+            {
+              label: "Monthly Δ ($B)",
+              data: filteredMonthly.map((m) => m.changeB),
+              backgroundColor: filteredMonthly.map((m) =>
+                m.changeB >= 0 ? "rgba(52, 211, 153, 0.72)" : "rgba(167, 139, 250, 0.78)"
+              ),
+              borderRadius: 3,
+            },
+          ],
+        },
+        options: monthlyOptions,
+      });
+    }
+
+    function renderAll() {
+      if (!state.dates.length) return;
+      document.getElementById("dropzone").classList.add("hidden");
+      document.getElementById("dashboard").classList.remove("hidden");
+
+      const { start, end } = getSlicedIndices();
+      const labels = state.dates.slice(start, end);
+
+      document.getElementById("statusDot").className = "dot ok";
+      document.getElementById("statusText").textContent =
+        `Loaded ${state.sourceName} · ${state.dates.length} observations · Unit: ${UNIT_META[state.unit].label}`;
+      document.getElementById("dateRangeText").textContent =
+        `${labels[0]} → ${labels[labels.length - 1]}`;
+
+      renderKPIs();
+      renderOverviewChart(labels, start, end);
+      renderCompositionChart(labels, start, end);
+      renderLiabilitiesChart(labels, start, end);
+      renderMbsRunoffTracker(labels, start, end);
+      renderWowChart(labels, start, end);
+      renderTable();
+    }
+
+    function loadCSVText(text, sourceName) {
+      try {
+        const parsed = parseH41CSV(text);
+        state.sourceName = parsed.isLegacyFRB ? `${sourceName} (legacy FRB)` : sourceName;
+        state.dates = parsed.dates;
+        state.series = parsed.series;
+        renderAll();
+      } catch (err) {
+        document.getElementById("statusDot").className = "dot warn";
+        document.getElementById("statusText").textContent = `Error: ${err.message}`;
+      }
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => loadCSVText(String(reader.result || ""), file.name);
+      reader.readAsText(file);
+    }
+
+    // Wire up controls
+    document.getElementById("csvInput").addEventListener("change", (e) => {
+      handleFile(e.target.files?.[0]);
+      e.target.value = "";
+    });
+
+    const dropzone = document.getElementById("dropzone");
+    ["dragenter", "dragover"].forEach((evt) => {
+      window.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+      window.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+      });
+    });
+    window.addEventListener("drop", (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleFile(file);
+    });
+
+    document.getElementById("rangeSelector").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      document.querySelectorAll("#rangeSelector button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.range = btn.dataset.range;
+      renderAll();
+    });
+
+    document.getElementById("unitSelector").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      document.querySelectorAll("#unitSelector button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.unit = btn.dataset.unit;
+      renderAll();
+    });
+
+    document.getElementById("wowSeriesSelect").addEventListener("change", (e) => {
+      state.wowSeries = e.target.value;
+      const { start, end } = getSlicedIndices();
+      renderWowChart(state.dates.slice(start, end), start, end);
+    });
+
+    document.getElementById("toggleTableBtn").addEventListener("click", (e) => {
+      const wrap = document.getElementById("tableWrap");
+      const isHidden = wrap.classList.toggle("hidden");
+      e.target.textContent = isHidden ? "Show table" : "Hide table";
+    });
+
+    const SERIES_GUIDE = {
+      "Total Assets": {
+        id: "WALCL",
+        side: "Asset",
+        what: "The total size of the Federal Reserve's balance sheet — everything the Fed owns (mostly U.S. Treasuries and MBS) plus lending facilities, liquidity swaps, and other assets.",
+        why: "It is the headline gauge of Quantitative Easing (QE) and Quantitative Tightening (QT). Because Assets must equal Liabilities + Capital, changes here drive the overall supply of Fed liquidity in the financial system.",
+        up: "Balance sheet expansion (QE, emergency lending, or liquidity support) — generally adds reserves/liquidity to the banking system.",
+        down: "Balance sheet runoff (QT) or loans rolling off — generally drains liquidity over time unless offset by liabilities like TGA or RRP.",
+      },
+      "Securities Held Outright": {
+        id: "WSHOSHO",
+        side: "Asset",
+        what: "The combined portfolio of securities the Fed owns outright (rather than temporarily via repos): U.S. Treasury securities, Mortgage-Backed Securities (MBS), and Federal Agency debt.",
+        why: "This is the core policy portfolio managed by the New York Fed's SOMA (System Open Market Account) desk, usually accounting for over 90% of Total Assets.",
+        up: "The Fed is actively buying bonds (QE or reserve management purchases), adding long-term liquidity and putting downward pressure on yields.",
+        down: "Maturing bonds are rolling off without being replaced (QT), or the Fed is selling holdings.",
+      },
+      "U.S. Treasury Securities": {
+        id: "TREAST",
+        side: "Asset",
+        what: "U.S. government debt owned outright by the Fed — including Treasury bills, nominal notes/bonds, and TIPS (inflation-indexed securities).",
+        why: "Treasuries are the Fed's primary policy tool for shaping interest rates and managing the supply of bank reserves without taking credit risk.",
+        up: "The Fed is purchasing Treasuries, absorbing government bond supply and injecting cash/reserves into the private sector.",
+        down: "Treasuries are maturing and rolling off the balance sheet (QT), leaving the private market to absorb more government issuance.",
+      },
+      "Federal Agency Debt Securities": {
+        id: "WSHOFADSL",
+        side: "Asset",
+        what: "Direct debt obligations (bonds, not mortgages) issued by housing GSEs like Fannie Mae, Freddie Mac, and the Federal Home Loan Banks that the Fed still holds.",
+        why: "This is a tiny, legacy slice of the balance sheet left over from the 2008 financial crisis. It barely moves week to week compared to Treasuries and MBS.",
+        up: "Unusual — would signal renewed direct support for housing GSE debt.",
+        down: "Normal runoff as the small remaining legacy bonds mature.",
+      },
+      "Mortgage-Backed Securities (MBS)": {
+        id: "WSHOMCB",
+        side: "Asset",
+        what: "Agency mortgage-backed securities guaranteed by Fannie Mae, Freddie Mac, or Ginnie Mae — bundles of home mortgages held outright by the Fed.",
+        why: "The Fed bought trillions in MBS during 2009–2014 and 2020–2022 to directly lower mortgage rates and support the housing market. High interest rates slow prepayments, making MBS roll off slowly.",
+        up: "The Fed is actively buying MBS (QE) to push mortgage spreads and borrowing costs down.",
+        down: "Homeowners are paying down or refinancing mortgages, letting principal run off the Fed's balance sheet during QT.",
+      },
+      "Currency in Circulation": {
+        id: "WCICL",
+        side: "Liability",
+        what: "All physical U.S. paper currency (Federal Reserve Notes) and coin held by the public, businesses, and bank vaults outside the Federal Reserve.",
+        why: "It is a permanent, steady liability on the Fed's balance sheet that grows slowly with the economy and global demand for physical dollars. More cash in circulation mechanically absorbs bank reserves.",
+        up: "Higher demand for physical cash (e.g., holiday spending, economic growth, or safe-haven demand abroad). Slightly drains bank reserves.",
+        down: "Seasonal pullback in cash demand (often after the holidays), returning dollars to the banking system.",
+      },
+      "U.S. Treasury General Account (TGA)": {
+        id: "WDTGAL",
+        side: "Liability",
+        what: "The U.S. federal government's checking account at the New York Fed. Taxes and bond-sale proceeds flow in; government spending flows out.",
+        why: "Because it sits at the Fed, big swings in the TGA directly add or drain liquidity from banks and money markets — especially around tax dates (April 15), debt-ceiling standoffs, and Treasury issuance surges.",
+        up: "Government is collecting more cash (taxes / bond auctions) than it spends — drains reserves or RRP liquidity from the private system.",
+        down: "Government is spending down its cash balance — injects liquidity back into bank reserves and private deposits.",
+      },
+      "Reverse Repurchase Agreements": {
+        id: "WLRRAL",
+        side: "Liability",
+        what: "Cash parked temporarily at the Fed overnight (mainly via the ON RRP facility by money market funds, plus foreign official accounts) in exchange for Fed securities as collateral.",
+        why: "Acts as a liquidity buffer and a floor under short-term interest rates. When money market funds park cash here instead of in T-bills or banks, that cash leaves bank reserves.",
+        up: "Excess short-term cash is flocking to the Fed's facility — drains liquidity out of the private banking system.",
+        down: "Cash is leaving the Fed's facility (often to buy higher-yielding T-bills), helping cushion QT's impact on bank reserves.",
+      },
+      "Reserve Balances with F.R. Banks": {
+        id: "WRBWFRBL",
+        side: "Liability",
+        what: "The electronic deposits commercial banks hold in their accounts at the Federal Reserve — the core settlement cash of the U.S. banking system.",
+        why: "This is the most closely watched liquidity metric on the H.4.1. Reserves ≈ Total Assets − Currency − TGA − RRP (roughly). If reserves fall too low, overnight funding markets (repo) can stress and spike.",
+        up: "More liquid cash sitting in banks (from QE, falling TGA, or falling RRP) — generally supportive of easy funding conditions.",
+        down: "Liquidity is draining out of the banking system (from QT, rising TGA, or rising RRP) — pushes the Fed closer to ending QT.",
+      },
+    };
+
+    const GUIDE_ORDER = Object.keys(SERIES_GUIDE);
+    let activeGuideSeries = "Total Assets";
+
+    function renderGuideDrawer(seriesName) {
+      const key = SERIES_GUIDE[seriesName] ? seriesName : GUIDE_ORDER[0];
+      activeGuideSeries = key;
+      const info = SERIES_GUIDE[key];
+      const color = getColor(key);
+
+      // Update header
+      document.getElementById("drawerTitle").textContent = key;
+      document.getElementById("drawerSubtitle").textContent = `FRED series ${info.id} · Weekly, Wednesday Level`;
+
+      // Update pill navigation
+      const nav = document.getElementById("drawerNav");
+      nav.innerHTML = GUIDE_ORDER.map((name) => {
+        const shortName = name
+          .replace("Securities Held Outright", "Securities Held")
+          .replace("U.S. Treasury Securities", "Treasuries")
+          .replace("Federal Agency Debt Securities", "Agency Debt")
+          .replace("Mortgage-Backed Securities (MBS)", "MBS")
+          .replace("Currency in Circulation", "Currency")
+          .replace("U.S. Treasury General Account (TGA)", "TGA")
+          .replace("Reverse Repurchase Agreements", "Reverse Repo")
+          .replace("Reserve Balances with F.R. Banks", "Reserves");
+        const activeClass = name === key ? "active" : "";
+        return `<button class="drawer-pill ${activeClass}" type="button" data-series="${name}">
+          <span class="pill-dot" style="background:${getColor(name)}"></span>${shortName}
+        </button>`;
+      }).join("");
+
+      nav.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => renderGuideDrawer(btn.dataset.series));
+      });
+
+      // Live reading if CSV is loaded
+      let liveStatHTML = "";
+      if (state.series[key] && state.series[key].length) {
+        const arr = state.series[key];
+        const latest = arr[arr.length - 1];
+        const prev = arr.length > 1 ? arr[arr.length - 2] : null;
+        const delta = latest !== null && prev !== null ? latest - prev : null;
+        const deltaClass = delta === null ? "" : delta > 0 ? "up" : delta < 0 ? "down" : "";
+        liveStatHTML = `
+          <div class="drawer-stat" style="border-left: 3px solid ${color}">
+            <div>
+              <div class="kpi-label">Latest Reading</div>
+              <div class="drawer-stat-value">${formatValue(latest, state.unit)}</div>
+            </div>
+            <div class="kpi-delta ${deltaClass}">
+              ${delta === null ? "WoW: —" : `WoW: ${formatValue(delta, state.unit, true)}`}
+            </div>
+          </div>
+        `;
+      }
+
+      const sideClass = info.side === "Asset" ? "asset" : "liability";
+      document.getElementById("drawerBody").innerHTML = `
+        <div class="drawer-badges">
+          <span class="badge ${sideClass}">${info.side}</span>
+          <span class="badge">FRED: ${info.id}</span>
+          <span class="badge">Millions USD (raw)</span>
+        </div>
+        ${liveStatHTML}
+        <div class="drawer-section">
+          <h3>What it is</h3>
+          <p>${info.what}</p>
+        </div>
+        <div class="drawer-section">
+          <h3>Why it matters</h3>
+          <p>${info.why}</p>
+        </div>
+        <div class="drawer-section">
+          <h3>When it moves</h3>
+          <div class="direction-row">
+            <div class="direction-box up">
+              <strong>▲ Rising</strong>
+              ${info.up}
+            </div>
+            <div class="direction-box down">
+              <strong>▼ Falling</strong>
+              ${info.down}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openGuideDrawer(seriesName) {
+      renderGuideDrawer(seriesName || state.wowSeries || "Total Assets");
+      document.getElementById("guideDrawer").classList.add("open");
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("guideDrawer").setAttribute("aria-hidden", "false");
+    }
+
+    function closeGuideDrawer() {
+      document.getElementById("guideDrawer").classList.remove("open");
+      document.getElementById("drawerBackdrop").classList.remove("open");
+      document.getElementById("guideDrawer").setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("openGuideBtn").addEventListener("click", () => {
+      openGuideDrawer(state.wowSeries || activeGuideSeries);
+    });
+    document.getElementById("explainWowBtn").addEventListener("click", () => {
+      openGuideDrawer(document.getElementById("wowSeriesSelect").value || state.wowSeries);
+    });
+    document.getElementById("explainMbsBtn").addEventListener("click", () => {
+      openGuideDrawer("Mortgage-Backed Securities (MBS)");
+    });
+    document.getElementById("closeGuideBtn").addEventListener("click", closeGuideDrawer);
+    document.getElementById("drawerBackdrop").addEventListener("click", closeGuideDrawer);
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeGuideDrawer();
+    });
+
+    // Try auto-loading local CSV when served over HTTP
+    async function tryAutoLoad() {
+      if (location.protocol === "file:") return;
+      for (const candidate of ["h41_balance_sheet.csv", "FRB_H41.csv"]) {
+        try {
+          const res = await fetch(candidate, { cache: "no-store" });
+          if (res.ok) {
+            const text = await res.text();
+            loadCSVText(text, candidate);
+            return;
+          }
+        } catch (_) {
+          // Ignore and try next candidate
+        }
+      }
+    }
+
+    tryAutoLoad();
+  </script>
+</body>
+</html>
